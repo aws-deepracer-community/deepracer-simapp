@@ -76,8 +76,12 @@ class GetModelStateTracker(AbstractTracker):
             if blocking or cache_key not in self.model_map:
                 # Create a request with the model names and relative entity names
                 request = GetModelStates.Request()
-                request.model_names = self.model_names
-                request.relative_entity_names = self.relative_entity_names
+                if blocking:
+                    request.model_names = [model_name]
+                    request.relative_entity_names = [relative_entity_name]
+                else:
+                    request.model_names = self.model_names
+                    request.relative_entity_names = self.relative_entity_names
                 try:
                     # Call the service
                     response = self.get_model_states(request)
