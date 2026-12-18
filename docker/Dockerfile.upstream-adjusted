@@ -1,8 +1,8 @@
-# Optimized Dockerfile for public.ecr.aws/aws-solutions/deepracer-on-aws-simapp:v1.4.1
-# Image ID: 8ef02c774bd1
+# Optimized Dockerfile for public.ecr.aws/aws-solutions/deepracer-on-aws-simapp:v1.4.6
+# Image ID: a7a00ace1836
 # Base: Ubuntu 26.04 (Resolute)
-# Built: November 12, 2026
-# Optimized: November 15, 2026
+# Built: December 14, 2026
+# Optimized: December 18, 2026
 
 FROM ubuntu:26.04
 
@@ -176,6 +176,7 @@ RUN python3 -m pip install --no-cache-dir --ignore-installed \
     rospkg==1.6.3 \
     scipy==1.18.1 \
     scikit-image==0.26.0 \
+    semver==3.2.0 \
     tokenize-rt==6.2.0 \
     pandas==3.0.6 \
     PyOpenGL==3.1.10 \
@@ -217,8 +218,12 @@ RUN /root/anaconda/bin/conda env create -f /opt/amazon/configs/environment.yml &
 RUN /root/anaconda/bin/conda list --export '^(conda|py-rattler)$' | grep -v '^#' > /root/anaconda/conda-meta/pinned && \
     test "$(wc -l < /root/anaconda/conda-meta/pinned)" -eq 2 && \
     /root/anaconda/bin/conda install -y \
+    conda-forge::brotli-python==1.2.1 \
+    conda-forge::brotlicffi==1.2.1.0 \
     conda-forge::curl==8.23.0 \
     conda-forge::libcurl==8.23.0 \
+    conda-forge::semver==3.2.0 \
+    conda-forge::nginx==1.31.10 \
     urllib3==2.8.0 \
     pyjwt==2.15.0 \
     certifi==2026.10.19 \
