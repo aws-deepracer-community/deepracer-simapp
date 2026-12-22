@@ -87,6 +87,7 @@ class HyperParameterKeys(Enum):
     TERMINATION_CONDITION_MAX_EPISODES = 'term_cond_max_episodes'
     TERMINATION_CONDITION_AVG_SCORE = 'term_cond_avg_score'
     SAC_ALPHA = 'sac_alpha'
+    STATE_VALUE_PREDICTION_CHUNK_SIZE = 'state_value_prediction_chunk_size'
 
 
 # Profiler paths
