@@ -98,6 +98,12 @@ class ClippedPPOAlgorithmParameters(AlgorithmParameters):
     :param optimization_epochs: (Schedule)
         Can be used to define a schedule over the clipping of the likelihood ratio.
 
+    :param state_value_prediction_chunk_size: (int)
+        If set to a positive number, the state values of the collected dataset are estimated before each training
+        phase by feeding the network this many transitions per forward pass, which bounds the memory needed for
+        that estimation. If set to None or 0, the whole dataset is fed in a single forward pass, so the memory
+        needed grows with the size of the dataset. It does not affect the training batch size.
+
     """
     def __init__(self):
         super().__init__()
@@ -113,6 +119,7 @@ class ClippedPPOAlgorithmParameters(AlgorithmParameters):
         self.normalization_stats = None
         self.clipping_decay_schedule = ConstantSchedule(1)
         self.act_for_full_episodes = True
+        self.state_value_prediction_chunk_size = None
 
 
 class ClippedPPOAgentParameters(AgentParameters):
@@ -150,7 +157,18 @@ class ClippedPPOAgent(ActorCriticAgent):
     def fill_advantages(self, batch):
         network_keys = self.ap.network_wrappers['main'].input_embedders_parameters.keys()
 
-        current_state_values = self.networks['main'].online_network.predict(batch.states(network_keys))[0]
+        states = batch.states(network_keys)
+        chunk_size = self.ap.algorithm.state_value_prediction_chunk_size
+        if chunk_size and chunk_size > 0:
+            # A single forward pass over the whole rollout makes the GPU memory needed scale with the rollout
+            # size (several GB for ~10k image observations), predicting in chunks bounds it.
+            current_state_values = np.concatenate([
+                self.networks['main'].online_network.predict(
+                    {k: v[start:start + chunk_size] for k, v in states.items()})[0]
+                for start in range(0, batch.size, chunk_size)
+            ])
+        else:
+            current_state_values = self.networks['main'].online_network.predict(states)[0]
         current_state_values = current_state_values.squeeze()
         self.state_values.add_sample(current_state_values)
 

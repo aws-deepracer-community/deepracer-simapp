@@ -144,6 +144,8 @@ def get_clipped_ppo_params(agent_params, agent, params):
     agent_params.algorithm.gae_lambda = 0.95
     agent_params.algorithm.discount = params[HyperParameterKeys.DISCOUNT_FACTOR.value]
     agent_params.algorithm.optimization_epochs = params[HyperParameterKeys.NUM_EPOCHS.value]
+    agent_params.algorithm.state_value_prediction_chunk_size = \
+        params.get(HyperParameterKeys.STATE_VALUE_PREDICTION_CHUNK_SIZE.value)
     agent_params.algorithm.estimate_state_value_using_gae = True
     agent_params.algorithm.num_steps_between_copying_online_weights_to_target = \
         EnvironmentEpisodes(params[HyperParameterKeys.NUM_EPISODES_BETWEEN_TRAINING.value])
@@ -210,6 +212,12 @@ def get_updated_hyper_parameters(hp_dict, training_algorithm):
     if TrainingAlgorithm.CLIPPED_PPO.value == training_algorithm:
         params[HyperParameterKeys.BETA_ENTROPY.value] = float(hp_dict.get(HyperParameterKeys.BETA_ENTROPY.value, .01))
         params[HyperParameterKeys.NUM_EPOCHS.value] = int(hp_dict.get(HyperParameterKeys.NUM_EPOCHS.value, 10))
+        # Optional: None or 0 keeps the single forward pass over the whole rollout when estimating state values.
+        # Only reported when enabled, so the persisted hyperparameters are unchanged otherwise.
+        state_value_prediction_chunk_size = \
+            int(hp_dict.get(HyperParameterKeys.STATE_VALUE_PREDICTION_CHUNK_SIZE.value) or 0)
+        if state_value_prediction_chunk_size > 0:
+            params[HyperParameterKeys.STATE_VALUE_PREDICTION_CHUNK_SIZE.value] = state_value_prediction_chunk_size
     ####################
     # SAC algo
     ####################
