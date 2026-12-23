@@ -120,6 +120,14 @@ phases:
             bash build-droa.sh --validators-only --push -r "${TARGET_REGISTRY}" -p "${TARGET_PREFIX}" -s "${SOURCE_PREFIX:-awsdeepracercommunity}" ${NO_CACHE:+-f}
             ;;
 
+          model-validator)
+            if [ -z "${TARGET_REGISTRY}" ]; then
+              echo "model-validator target requires PRIVATE_ECR_REGISTRY or PUBLIC_ECR_REGISTRY" >&2
+              exit 1
+            fi
+            bash build-droa.sh --model-validation-only --push -r "${TARGET_REGISTRY}" -p "${TARGET_PREFIX}" -s "${SOURCE_PREFIX:-awsdeepracercommunity}" ${NO_CACHE:+-f}
+            ;;
+
           *)
             echo "Unknown BUILD_TARGET=${BUILD_TARGET}" >&2
             exit 1

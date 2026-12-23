@@ -409,7 +409,7 @@ Resources:
         EnvironmentVariables:
           - Name: BUILD_TARGET
             Type: PLAINTEXT
-            Value: validators
+            Value: model-validator
           - Name: DOCKER_HUB_REGISTRY
             Type: PLAINTEXT
             Value: !Ref DockerHubRepo
