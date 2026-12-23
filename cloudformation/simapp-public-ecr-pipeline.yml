@@ -390,7 +390,7 @@ Resources:
         EnvironmentVariables:
           - Name: BUILD_TARGET
             Type: PLAINTEXT
-            Value: validators
+            Value: model-validator
           - Name: ENABLE_IMAGE_PUSH
             Type: PLAINTEXT
             Value: 'true'
