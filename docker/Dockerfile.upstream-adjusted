@@ -1,8 +1,8 @@
-# Optimized Dockerfile for public.ecr.aws/aws-solutions/deepracer-on-aws-simapp:v1.4.6
-# Image ID: a7a00ace1836
+# Optimized Dockerfile for public.ecr.aws/aws-solutions/deepracer-on-aws-simapp:v1.4.7
+# Image ID: be33e34f7763
 # Base: Ubuntu 26.04 (Resolute)
-# Built: December 14, 2026
-# Optimized: December 18, 2026
+# Built: December 21, 2026
+# Optimized: December 23, 2026
 
 FROM ubuntu:26.04
 
