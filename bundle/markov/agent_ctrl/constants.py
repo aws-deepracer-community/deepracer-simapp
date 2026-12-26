@@ -43,6 +43,11 @@ MIN_SPEED = 0.1
 MAX_ANGLE = 30.0
 MIN_ANGLE = -30.0
 
+# Wheel geometry from the DeepRacer URDF, in meters.
+WHEEL_BASE = 0.163974
+FRONT_TRACK_WIDTH = 0.159202
+REAR_TRACK_WIDTH = 0.1621
+
 # Allowed closest object distance
 CLOSEST_OBJ_GAP = 1.00
 

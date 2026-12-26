@@ -33,7 +33,8 @@ from markov import utils
 import markov.agent_ctrl.constants as const
 from markov.agent_ctrl.agent_ctrl_interface import AgentCtrlInterface
 from markov.agent_ctrl.utils import (set_reward_and_metrics,
-                                     send_action, load_action_space, get_wheel_radius,
+                                     send_action, send_action_by_controller,
+                                     calculate_ackermann_action, load_action_space, get_wheel_radius,
                                      get_normalized_progress, Logger,
                                      get_relative_pos)
 from markov.track_geom.constants import (AgentPos, TrackNearDist, ObstacleDimensions, ParkLocation)
@@ -50,7 +51,7 @@ from markov.virtual_event.constants import (WebRTCCarControl, CarControlMode,
                                             CarControlStatus,
                                             CarControlTopic, WEBRTC_CAR_CTRL_FORMAT)
 from markov.visual_effects.effects.blink_effect import BlinkEffect
-from markov.constants import DEFAULT_PARK_POSITION, SIMAPP_VERSION_6
+from markov.constants import DEFAULT_PARK_POSITION, SIMAPP_VERSION_5, SIMAPP_VERSION_6
 from markov.gazebo_tracker.trackers.get_link_state_tracker import GetLinkStateTracker
 from markov.gazebo_tracker.trackers.get_model_state_tracker import GetModelStateTracker
 from markov.gazebo_tracker.trackers.set_model_state_tracker import SetModelStateTracker
@@ -578,8 +579,17 @@ class RolloutCtrl(AgentCtrlInterface, ObserverInterface, AbstractTracker):
             steering_angle = max(min(const.MAX_ANGLE, steering_angle), const.MIN_ANGLE)
             steering_angle = steering_angle * math.pi / 180.0
             action_speed = self._update_speed(action)
-            send_action(self._velocity_pub_dict_, self._steering_pub_dict_,
-                        steering_angle, action_speed)
+
+            if self._simapp_version_ >= SIMAPP_VERSION_5 and steering_angle != 0.0:
+                velocity_commands, steering_commands = calculate_ackermann_action(
+                    steering_angle, action_speed, const.WHEEL_BASE,
+                    const.FRONT_TRACK_WIDTH, const.REAR_TRACK_WIDTH)
+                send_action_by_controller(self._velocity_pub_dict_, velocity_commands)
+                send_action_by_controller(self._steering_pub_dict_, steering_commands)
+            else:
+                send_action(self._velocity_pub_dict_, self._steering_pub_dict_,
+                            steering_angle, action_speed)
+
         elif self._ctrl_status[AgentCtrlStatus.AGENT_PHASE.value] in ZERO_SPEED_AGENT_PHASES:
             send_action(self._velocity_pub_dict_, self._steering_pub_dict_, 0.0, 0.0)
         else:
