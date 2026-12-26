@@ -203,6 +203,48 @@ def send_action(velocity_pub_dict, steering_pub_dict, steering_angle, speed):
         pub.publish(steering_msg)
 
 
+def calculate_ackermann_action(steering_angle, speed, wheelbase,
+                               front_track_width, rear_track_width):
+    """Return wheel speed and steering commands for Ackermann steering."""
+    turn_radius = wheelbase / math.tan(steering_angle)
+    front_half_track = front_track_width / 2.0
+    rear_half_track = rear_track_width / 2.0
+
+    velocity_commands = {
+        'left_rear_wheel_velocity_controller':
+            speed * (turn_radius - rear_half_track) / turn_radius,
+        'right_rear_wheel_velocity_controller':
+            speed * (turn_radius + rear_half_track) / turn_radius,
+        'left_front_wheel_velocity_controller':
+            speed * math.hypot(wheelbase, turn_radius - front_half_track) / abs(turn_radius),
+        'right_front_wheel_velocity_controller':
+            speed * math.hypot(wheelbase, turn_radius + front_half_track) / abs(turn_radius)
+    }
+    steering_commands = {
+        'left_steering_hinge_position_controller':
+            math.atan(wheelbase / (turn_radius - front_half_track)),
+        'right_steering_hinge_position_controller':
+            math.atan(wheelbase / (turn_radius + front_half_track))
+    }
+    return velocity_commands, steering_commands
+
+
+def send_action_by_controller(publisher_dict, commands):
+    """Publish one Float64MultiArray command per named controller."""
+    for controller, value in commands.items():
+        topic_suffix = '/{}/commands'.format(controller)
+        publishers = [pub for topic, pub in publisher_dict.items()
+                      if topic.endswith(topic_suffix)]
+        if len(publishers) != 1:
+            raise GenericRolloutException(
+                'Expected one publisher ending in {}, found {}'.format(
+                    topic_suffix, len(publishers)))
+
+        command_msg = Float64MultiArray()
+        command_msg.data = [float(value)]
+        publishers[0].publish(command_msg)
+
+
 def load_action_space(model_metadata):
     """Returns the action space object based on the training algorithm
        and action space type values passed in the model_metadata.json file
