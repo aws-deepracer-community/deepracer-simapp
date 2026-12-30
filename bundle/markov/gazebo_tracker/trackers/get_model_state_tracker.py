@@ -8,7 +8,7 @@ import logging
 
 from deepracer_msgs.srv import GetModelStates
 from markov.track_geom.constants import GET_MODEL_STATES
-from markov.rclpy_wrappers import ServiceProxyWrapper
+from markov.rclpy_wrappers import ServiceProxyWrapper, SERVICE_CALL_TIMEOUT_SEC
 from markov.gazebo_tracker.abs_tracker import AbstractTracker
 import markov.gazebo_tracker.constants as consts
 from markov.rclpy_constants import DEFAULT_ROS2_NODE_NAME
@@ -43,7 +43,6 @@ class GetModelStateTracker(AbstractTracker):
         self.model_map = {}
         self.model_names = []
         self.relative_entity_names = []
-        self._blocking_in_progress = False  # Flag to skip batch updates during blocking calls
 
         # ROS1-like: explicit service waiting first, then create ServiceProxyWrapper
         from markov.rclpy_wrappers import ROS2NodeManager
@@ -53,9 +52,13 @@ class GetModelStateTracker(AbstractTracker):
         # Equivalent of rospy.wait_for_service() - wait indefinitely
         while not client.wait_for_service(timeout_sec=1.0):
             pass  # Keep waiting like ROS1 did
+        # Destroy the waiting client: a live client receives every response the service sends
+        # to any client, and this process's executor would spend its time draining them.
+        node.destroy_client(client)
             
         # Now create simple ServiceProxyWrapper (should work immediately)
-        self.get_model_states = ServiceProxyWrapper(GET_MODEL_STATES, GetModelStates)
+        self.get_model_states = ServiceProxyWrapper(GET_MODEL_STATES, GetModelStates,
+            response_timeout_sec=SERVICE_CALL_TIMEOUT_SEC)
 
         GetModelStateTracker._instance_ = self
         super(GetModelStateTracker, self).__init__(priority=consts.TrackerPriority.HIGH)
@@ -71,10 +74,6 @@ class GetModelStateTracker(AbstractTracker):
                 self.relative_entity_names.append(relative_entity_name)
                 
             if blocking or cache_key not in self.model_map:
-                # Set flag to prevent concurrent batch updates during blocking calls
-                if blocking:
-                    self._blocking_in_progress = True
-                    
                 # Create a request with the model names and relative entity names
                 request = GetModelStates.Request()
                 request.model_names = self.model_names
@@ -126,10 +125,6 @@ class GetModelStateTracker(AbstractTracker):
                     msg.success = False
                     msg.status_message = str(ex)
                     return msg
-                finally:
-                    # Clear blocking flag after the call completes
-                    if blocking:
-                        self._blocking_in_progress = False
             else:
                 # Return cached result using consistent key
                 if cache_key in self.model_map:
@@ -147,11 +142,6 @@ class GetModelStateTracker(AbstractTracker):
             delta_time (float): delta time
             sim_time (float): simulation time
         """
-        import time
-        
-        # Skip batch updates if a blocking call is in progress to avoid contention
-        if self._blocking_in_progress:
-            return
         
         if self.model_names:
             with self.lock:
@@ -161,9 +151,6 @@ class GetModelStateTracker(AbstractTracker):
                     request.relative_entity_names = self.relative_entity_names
                     
                     response = self.get_model_states(request)
-                    # Check for None response (can happen during shutdown)
-                    if response is None:
-                        return
                     if response.success:
                         for model_state, status in zip(response.model_states, response.status):
                             if status:

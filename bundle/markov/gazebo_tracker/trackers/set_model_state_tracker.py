@@ -11,7 +11,7 @@ import copy
 from deepracer_msgs.msg import ModelState
 from deepracer_msgs.srv import SetModelStates
 from markov.track_geom.constants import SET_MODEL_STATES
-from markov.rclpy_wrappers import ServiceProxyWrapper, ROS2NodeManager
+from markov.rclpy_wrappers import ServiceProxyWrapper, SERVICE_CALL_TIMEOUT_SEC, ROS2NodeManager
 from markov.gazebo_tracker.abs_tracker import AbstractTracker
 from markov.gazebo_tracker.trackers.get_model_state_tracker import GetModelStateTracker
 import markov.gazebo_tracker.constants as consts
@@ -40,7 +40,6 @@ class SetModelStateTracker(AbstractTracker):
         self.lock = threading.RLock()
         # Use dictionary like ROS1 instead of list to prevent duplicate model states, contributing to SetModelState flood
         self.model_state_map = {}
-        self._blocking_in_progress = False  # Flag to skip batch updates during blocking calls
 
         # ROS1-like: explicit service waiting first, then create ServiceProxyWrapper  
         node = ROS2NodeManager.get_instance(DEFAULT_ROS2_NODE_NAME).get_node()
@@ -49,9 +48,13 @@ class SetModelStateTracker(AbstractTracker):
         # Equivalent of rospy.wait_for_service() - wait indefinitely
         while not client.wait_for_service(timeout_sec=1.0):
             pass  # Keep waiting like ROS1 did
+        # Destroy the waiting client: a live client receives every response the service sends
+        # to any client, and this process's executor would spend its time draining them.
+        node.destroy_client(client)
             
         # Now create simple ServiceProxyWrapper (should work immediately)
-        self.set_model_states = ServiceProxyWrapper(SET_MODEL_STATES, SetModelStates)
+        self.set_model_states = ServiceProxyWrapper(SET_MODEL_STATES, SetModelStates,
+            response_timeout_sec=SERVICE_CALL_TIMEOUT_SEC)
 
         SetModelStateTracker._instance_ = self
         super(SetModelStateTracker, self).__init__(priority=consts.TrackerPriority.LOW)
@@ -79,9 +82,6 @@ class SetModelStateTracker(AbstractTracker):
         
         with self.lock:
             if blocking:
-                # Set flag to prevent concurrent batch updates during blocking calls
-                self._blocking_in_progress = True
-                
                 # Create a request with the model states
                 request = SetModelStates.Request()
                 request.model_states = [model_state]
@@ -89,9 +89,6 @@ class SetModelStateTracker(AbstractTracker):
                 # Call the service
                 try:
                     response = self.set_model_states(request)
-                    # Check for None response (can happen during shutdown)
-                    if response is None:
-                        return False
                     if hasattr(response, 'status') and len(response.status) > 0:
                         # Match ROS1 logic: check both success AND status
                         final_success = response.success and response.status[0]
@@ -125,9 +122,6 @@ class SetModelStateTracker(AbstractTracker):
                 except Exception as e:
                     logger.error(f"Error in set_model_state: {e}")
                     return False
-                finally:
-                    # Clear blocking flag after the call completes
-                    self._blocking_in_progress = False
             else:
                 # Use dictionary like ROS1 to prevent duplicates
                 # If same model gets multiple set_model_state calls, only keep the latest
@@ -141,10 +135,6 @@ class SetModelStateTracker(AbstractTracker):
             delta_time (float): time elapsed since last update
             sim_time (float): current simulation time
         """
-        
-        # Skip batch updates if a blocking call is in progress to avoid contention
-        if self._blocking_in_progress:
-            return
         
         with self.lock:
             # Use dictionary like ROS1 to prevent duplicate commands

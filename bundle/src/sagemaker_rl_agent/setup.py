@@ -32,7 +32,7 @@ setup(
     python_requires=REQUIRES_PYTHON,
     install_requires=[
         'annoy==1.17.3',
-        'pillow==12.3.0',
+        'pillow==13.0.0',
         'matplotlib==3.10.6',
         'numpy==1.26.4',
         'pandas==2.3.1',
@@ -53,7 +53,7 @@ setup(
         'opencv-python==4.9.0.80',
         'python-dateutil==2.8.2',
         'pytest==9.0.3',
-        'docutils==0.21.2',
+        'docutils==0.23.1',
         'cryptography==50.0.0',
         'jsonschema==4.24.0',
         'pytz==2025.2',

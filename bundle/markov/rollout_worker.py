@@ -91,7 +91,6 @@ from std_srvs.srv import Empty
 
 logger = Logger(__name__, logging.INFO).get_logger()
 
-MIN_EVAL_TRIALS = 5
 ## Suppress unnecessary logs from these modules
 logging.getLogger('rl_coach').setLevel(logging.ERROR)
 logging.getLogger('tensorflow').setLevel(logging.ERROR)
@@ -392,7 +391,7 @@ def main():
     
     # Source ROS environment to set up package paths
     try:
-        result = subprocess.run(['bash', '-c', 'source /opt/ros/jazzy/setup.bash && source /opt/amazon/install/setup.bash && env'], 
+        result = subprocess.run(['bash', '-c', 'source /opt/ros/lyrical/setup.bash && source /opt/amazon/install/setup.bash && env'], 
                               capture_output=True, text=True, check=True)
         for line in result.stdout.split('\n'):
             if '=' in line:
