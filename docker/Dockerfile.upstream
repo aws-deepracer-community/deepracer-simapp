@@ -1,8 +1,8 @@
-# Optimized Dockerfile for public.ecr.aws/aws-solutions/deepracer-on-aws-simapp:v1.4.7
-# Image ID: be33e34f7763
+# Optimized Dockerfile for public.ecr.aws/aws-solutions/deepracer-on-aws-simapp:v1.4.8
+# Image ID: efd93e97ed7d
 # Base: Ubuntu 26.04 (Resolute)
-# Built: December 21, 2026
-# Optimized: December 23, 2026
+# Built: December 29, 2026
+# Optimized: December 30, 2026
 
 FROM ubuntu:26.04
 
@@ -219,8 +219,8 @@ RUN /root/anaconda/bin/conda list --export '^(conda|py-rattler)$' | grep -v '^#'
     /root/anaconda/bin/conda install -y \
     conda-forge::brotli-python==1.2.1 \
     conda-forge::brotlicffi==1.2.1.0 \
-    conda-forge::curl==8.23.0 \
-    conda-forge::libcurl==8.23.0 \
+    conda-forge::curl==8.24.0 \
+    conda-forge::libcurl==8.24.0 \
     conda-forge::semver==3.2.0 \
     conda-forge::nginx==1.31.10 \
     urllib3==2.8.0 \

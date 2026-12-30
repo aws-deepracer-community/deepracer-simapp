@@ -116,8 +116,8 @@ RUN /root/anaconda/bin/conda env create -f /opt/amazon/configs/environment.yml -
     /root/anaconda/bin/conda list --export '^(conda|py-rattler)$' | grep -v '^#' > /root/anaconda/conda-meta/pinned && \
     test "$(wc -l < /root/anaconda/conda-meta/pinned)" -eq 2 && \
     /root/anaconda/bin/conda install -y \
-        conda-forge::curl==8.23.0 \
-        conda-forge::libcurl==8.23.0 \
+        conda-forge::curl==8.24.0 \
+        conda-forge::libcurl==8.24.0 \
         urllib3==2.8.0 \
         pyjwt==2.15.0 \
         certifi==2026.10.19 \
