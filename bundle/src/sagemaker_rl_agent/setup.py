@@ -53,7 +53,7 @@ setup(
         'opencv-python==4.9.0.80',
         'python-dateutil==2.8.2',
         'pytest==8.3.4',
-        'docutils==0.21.2',
+        'docutils==0.23.1',
         'cryptography==50.0.0',
         'jsonschema==4.24.0',
         'pytz==2025.2',
