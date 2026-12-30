@@ -14,7 +14,7 @@ dependencies:
   - zip
   - wget
   - pyqt=5
-  - curl==8.23.0
+  - curl==8.24.0
   - pip:
       # pygame has no cp314 wheel and no release since 2024; pygame-ce provides the same module.
       - pygame-ce==2.5.8
