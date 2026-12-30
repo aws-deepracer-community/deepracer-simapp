@@ -60,7 +60,7 @@ def create_rollout_agent(agent_config, metrics, run_phase_subject):
         
         ctrl = RolloutCtrl(ctrl_config, run_phase_subject, metrics)
 
-        agent = Agent(network_settings, sensor, ctrl)
+        agent = Agent(network_settings, sensor, ctrl, agent_config.get('hyperparameters'))
         return agent
         
     except Exception as e:
