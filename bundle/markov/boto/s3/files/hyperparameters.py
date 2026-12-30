@@ -64,8 +64,12 @@ class Hyperparameters():
                                    max_retry_attempts,
                                    backoff_time_sec)
 
-    def get_hyperparameters_dict(self):
+    def get_hyperparameters_dict(self, optional=False):
         '''return the hyperparameters
+
+        Args:
+            optional (bool): if True, a hyperparameters file that is not in S3
+                             gives an empty dict instead of exiting the simapp
 
         Returns:
             dict: post-processed hyperparameters as dict
@@ -74,7 +78,7 @@ class Hyperparameters():
 
         if self._hyperparameters is None:
             # download hyperparameters.json
-            self._download()
+            self._download(optional)
         return self._hyperparameters
 
     def persist(self, hyperparams_json, s3_kms_extra_args):
@@ -95,8 +99,21 @@ class Hyperparameters():
         LOG.info("[s3] Successfully uploaded hyperparameters to \
                  s3 bucket {} with s3 key {}.".format(self._bucket, self._s3_key))
 
-    def _download(self):
-        '''download hyperparameters.json with retry from s3 bucket'''
+    def _download(self, optional=False):
+        '''download hyperparameters.json with retry from s3 bucket
+
+        Args:
+            optional (bool): if True, use empty hyperparameters when the file is not in the s3 bucket
+
+        '''
+        if optional:
+            # look for the file first, as downloading a missing file is retried with backoff
+            response = self._s3_client.list_objects_v2(bucket=self._bucket, prefix=self._s3_key)
+            if not any(s3_object['Key'] == self._s3_key for s3_object in response.get('Contents', [])):
+                LOG.info("[s3] No hyperparameters in s3 bucket {} with s3 key {}, "
+                         "using defaults.".format(self._bucket, self._s3_key))
+                self._hyperparameters = {}
+                return
 
         # check and make local directory
         local_dir = os.path.dirname(self._local_path)

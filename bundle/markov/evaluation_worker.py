@@ -35,7 +35,7 @@ from markov.log_handler.constants import (SIMAPP_SIMULATION_WORKER_EXCEPTION,
                                           SIMAPP_EVENT_ERROR_CODE_500,
                                           SIMAPP_DONE_EXIT)
 from markov.constants import (SIMAPP_VERSION_2, DEFAULT_PARK_POSITION,
-                              ROLLOUT_WORKER_PROFILER_PATH)
+                              ROLLOUT_WORKER_PROFILER_PATH, HyperParameterKeys)
 from markov.agent_ctrl.constants import ConfigParams
 from markov.agents.rollout_agent_factory import create_rollout_agent, create_obstacles_agent, create_bot_cars_agent
 from markov.agents.utils import RunPhaseSubject
@@ -57,6 +57,8 @@ from markov.track_geom.utils import get_start_positions
 from markov.track_geom.constants import START_POS_OFFSET, MIN_START_POS_OFFSET, MAX_START_POS_OFFSET
 from markov.boto.s3.constants import (MODEL_METADATA_LOCAL_PATH_FORMAT,
                                       MODEL_METADATA_S3_POSTFIX, 
+                                      HYPERPARAMETER_LOCAL_PATH_FORMAT,
+                                      HYPERPARAMETER_S3_POSTFIX,
                                       SIMTRACE_EPISODE_EVAL_LOCAL_PATH_FORMAT,
                                       SIMTRACE_EVAL_LOCAL_PATH_FORMAT,
                                       CAMERA_PIP_MP4_LOCAL_PATH_FORMAT,
@@ -67,6 +69,7 @@ from markov.boto.s3.constants import (MODEL_METADATA_LOCAL_PATH_FORMAT,
                                       ModelMetadataKeys,
                                       CHECKPOINT_SELECTION_BEST)
 from markov.boto.s3.files.model_metadata import ModelMetadata
+from markov.boto.s3.files.hyperparameters import Hyperparameters
 from markov.boto.s3.files.simtrace_episode import SimtraceEpisodeUpload
 from markov.boto.s3.files.simtrace_video import SimtraceVideo
 from markov.boto.s3.files.checkpoint import Checkpoint
@@ -361,6 +364,17 @@ def main():
         model_metadata_info = model_metadata.get_model_metadata_info()
         version = model_metadata_info[ModelMetadataKeys.VERSION.value]
 
+        # The network must be built with the stack size the model was trained with to load its
+        # checkpoint. The other training hyperparameters do not apply to evaluation.
+        trained_hyperparameters = Hyperparameters(
+            bucket=arg_s3_bucket[agent_index],
+            s3_key=get_s3_key(arg_s3_prefix[agent_index], HYPERPARAMETER_S3_POSTFIX),
+            region_name=args.aws_region,
+            s3_endpoint_url=args.s3_endpoint_url,
+            local_path=HYPERPARAMETER_LOCAL_PATH_FORMAT.format(agent_name)).get_hyperparameters_dict(optional=True)
+        agent_hyperparameters = {key: trained_hyperparameters[key] for key in [HyperParameterKeys.STACK_SIZE.value]
+                                 if key in trained_hyperparameters}
+        logger.info("Hyperparameters of the trained model used for %s: %s", agent_name, agent_hyperparameters)
 
         # checkpoint s3 instance
         checkpoint = Checkpoint(bucket=arg_s3_bucket[agent_index],
@@ -383,6 +397,7 @@ def main():
 
         agent_config = {
             'model_metadata': model_metadata,
+            'hyperparameters': agent_hyperparameters,
             ConfigParams.CAR_CTRL_CONFIG.value: {
                 ConfigParams.LINK_NAME_LIST.value: [
                     link_name.replace('racecar', racecar_name) for link_name in LINK_NAMES],
