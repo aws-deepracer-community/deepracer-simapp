@@ -19,20 +19,27 @@ from markov.architecture.constants import Input
 
 class Agent(object):
     '''Concrete class for agents running in the rollout worker'''
-    def __init__(self, network_settings, sensor, ctrl):
+    def __init__(self, network_settings, sensor, ctrl, hyperparameters=None):
         '''network_settings - Dictionary containing the desired
                               network configuration
            sensor - Reference to the composite sensor object
            ctrl - Reference to the car control object
            metrics - Reference to the metrics object
+           hyperparameters - Optional dictionary of hyperparameters of this agent's model,
+                             these override the hyperparameters shared by all agents
         '''
         self._network_settings_ = network_settings
         self._sensor_ = sensor
         self._ctrl_ = ctrl
+        self._hyperparameters_ = hyperparameters
 
     @property
     def network_settings(self):
         return self._network_settings_
+
+    @property
+    def hyperparameters(self):
+        return self._hyperparameters_
 
     @property
     def ctrl(self):

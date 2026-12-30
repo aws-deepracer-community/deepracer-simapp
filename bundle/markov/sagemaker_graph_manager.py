@@ -171,6 +171,18 @@ def get_clipped_ppo_params(agent_params, agent, params):
     agent_params.memory = DeepRacerMemoryParameters()
     return agent_params
 
+def get_agent_hyper_parameters(hp_dict, agent):
+    """ Hyperparameters to build an agent with
+
+    Args:
+        hp_dict (dict): Hyperparameters shared by all agents
+        agent (Agent): Agent whose own hyperparameters, when it has any, override the shared ones
+
+    Returns:
+        dict: hyperparameters of the agent
+    """
+    return {**hp_dict, **(agent.hyperparameters or {})}
+
 # % TODO - refactor this module to be more modular based on the training algorithm and avoid if-else
 def get_updated_hyper_parameters(hp_dict, training_algorithm):
     """ Update the default hyperparameters
@@ -229,7 +241,8 @@ def get_graph_manager(hp_dict, agent_list, run_phase_subject, enable_domain_rand
     # since right now, we only support training one model at a time.
     # TODO: clean these lines up when we support multi-agent training.
     training_algorithm = agent_list[0].ctrl.model_metadata.training_algorithm if agent_list else None
-    params = get_updated_hyper_parameters(hp_dict, training_algorithm)
+    params = get_updated_hyper_parameters(get_agent_hyper_parameters(hp_dict, agent_list[0]) if agent_list else hp_dict,
+                                          training_algorithm)
     params_json = json.dumps(params, indent=2, sort_keys=True)
     print("Using the following hyper-parameters", params_json, sep='\n')
 
@@ -251,7 +264,7 @@ def get_graph_manager(hp_dict, agent_list, run_phase_subject, enable_domain_rand
     for agent in agent_list:
         if agent.network_settings:
             training_algorithm = agent.ctrl.model_metadata.training_algorithm
-            params = get_updated_hyper_parameters(hp_dict, training_algorithm)
+            params = get_updated_hyper_parameters(get_agent_hyper_parameters(hp_dict, agent), training_algorithm)
             if TrainingAlgorithm.SAC.value == training_algorithm:
                 agent_params = get_sac_params(DeepRacerSACAgentParams(), agent, params, run_type)
             else:
@@ -267,7 +280,9 @@ def get_graph_manager(hp_dict, agent_list, run_phase_subject, enable_domain_rand
                                                         'to_uint8',
                                                         ObservationToUInt8Filter(0, 255))
                     input_filter.add_observation_filter(observation,
-                                                        'stacking', ObservationStackingFilter(1))
+                                                        'stacking',
+                                                        ObservationStackingFilter(
+                                                            params[HyperParameterKeys.STACK_SIZE.value]))
 
                 if observation == Input.STEREO.value:
                     input_filter.add_observation_filter(observation,
