@@ -40,6 +40,8 @@ docker stop deepracer-simapp
 
 cd /tmp/bundle-src/amazon
 rm -rf build/ install/ log/
+# Left behind by the in-place pip install of rl_coach in the upstream image
+rm -rf rl_coach/build/ rl_coach/rl_coach.egg-info/
 rm $(find . -name *.psd)
 
 rsync -a --delete ./ ~/deepracer-simapp/bundle/

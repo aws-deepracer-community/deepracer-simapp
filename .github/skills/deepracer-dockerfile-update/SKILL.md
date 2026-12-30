@@ -140,3 +140,4 @@ docker buildx build --check -f docker/Dockerfile.upstream-adjusted .
 | v1.4.1 | Image rebuild only; no package, ENV or layer-history changes (identical to v1.4.0; base Ubuntu layer unchanged); built 2026-11-12 |
 | v1.4.6 | Base Ubuntu layer refresh; added `semver==3.2.0` to pip; added conda `brotli-python==1.2.1`, `brotlicffi==1.2.1.0`, `semver==3.2.0`, and `nginx==1.31.10`; built 2026-12-14 |
 | v1.4.7 | Ubuntu 26.04 base layer rebuilt; Docker history instructions and image configuration unchanged; derived layer sizes changed; built 2026-12-21 |
+| v1.4.8 | `conda-forge::curl==8.24.0`, `conda-forge::libcurl==8.24.0` (was `8.23.0`), also `curl==8.24.0` in `bundle/configs/environment.yml`; keep the `Dockerfile.build-core` curl pins in step; other copied files, `ros-packages.txt`, image config and Ubuntu base layer unchanged; built 2026-12-29 |

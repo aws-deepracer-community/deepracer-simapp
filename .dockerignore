@@ -3,3 +3,5 @@ bundle-src/
 bundle/build/
 bundle/install/
 bundle/log/
+bundle/rl_coach/build/
+bundle/rl_coach/rl_coach.egg-info/
