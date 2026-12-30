@@ -53,6 +53,7 @@ class DeepRacerBotoClient(object):
         self._backoff_time_sec = backoff_time_sec
         self._boto_client_name = boto_client_name
         self._session = session
+        self._client = None
 
     def _get_boto_config(self):
         """Returns a botocore config object which specifies the number of times to retry"""
@@ -69,7 +70,7 @@ class DeepRacerBotoClient(object):
                                                endpoint_url=self._s3_endpoint_url,
                                                config=self._get_boto_config())
         else:
-            # new session per get client call
+            # new session per boto client
             boto_client = boto3.Session().client(self._boto_client_name,
                                                  region_name=self._region_name,
                                                  endpoint_url=self._s3_endpoint_url,
@@ -77,8 +78,14 @@ class DeepRacerBotoClient(object):
         return boto_client
 
     def get_client(self):
-        """Return boto client with backoff retry logic"""
-        return self.exp_backoff(self._get_client)
+        """Return the boto client, created with backoff retry logic on first use and then reused.
+
+        Creating a boto client is CPU heavy, which is slow in the busy rollout worker.
+        Boto clients are thread safe and refresh expiring credentials.
+        """
+        if self._client is None:
+            self._client = self.exp_backoff(self._get_client)
+        return self._client
 
     def exp_backoff(self, action_method, **kwargs):
         """retry on action_method
