@@ -12,6 +12,10 @@ from markov.rclpy_wrappers import ServiceProxyWrapper, SERVICE_CALL_TIMEOUT_SEC
 from markov.gazebo_tracker.abs_tracker import AbstractTracker
 import markov.gazebo_tracker.constants as consts
 from markov.rclpy_constants import DEFAULT_ROS2_NODE_NAME
+from markov.log_handler.logger import Logger
+
+# Created once: get_model_state runs every step, so it must not construct a Logger per call.
+logger = Logger(__name__, logging.ERROR).get_logger()
 
 
 class GetModelStateResponse:
@@ -90,16 +94,6 @@ class GetModelStateTracker(AbstractTracker):
                         msg.status_message = "Service call returned None"
                         return msg
 
-                    # Add detailed logging of the raw service response
-                    from markov.log_handler.logger import Logger
-                    logger = Logger(__name__, logging.ERROR).get_logger()
-                    
-                    # Log the actual position returned by GetModelState
-                    if response.success and response.model_states:
-                        for model_state in response.model_states:
-                            if model_state.model_name == model_name:
-                                pos = model_state.pose.position
-                    
                     # Process the response
                     if not response.success:
                         msg = GetModelStateResponse()
@@ -125,9 +119,6 @@ class GetModelStateTracker(AbstractTracker):
                     msg.status_message = f"Model {model_name} not found"
                     return msg
                 except Exception as ex:
-                    # Log the error
-                    from markov.log_handler.logger import Logger
-                    logger = Logger(__name__, logging.ERROR).get_logger()
                     logger.error(f"Error getting model state for {model_name}: {ex}")
                     msg = GetModelStateResponse()
                     msg.success = False
@@ -177,8 +168,6 @@ class GetModelStateTracker(AbstractTracker):
                                 cached_state.status_message = ""
                                 self.model_map[cache_key] = cached_state
                 except Exception as ex:
-                    from markov.log_handler.logger import Logger
-                    logger = Logger(__name__, logging.ERROR).get_logger()
                     logger.error("Error updating tracker: %s", ex)
 
     def remove(self, model_name, relative_entity_name=""):

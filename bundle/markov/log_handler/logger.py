@@ -26,9 +26,14 @@ class Logger():
         self.logger = logging.getLogger(logger_name)
         self.logger.setLevel(log_level)
 
-        handler = logging.StreamHandler()
+        # Reuse the handler from an earlier construction for the same name. Adding one each time
+        # printed every line once per handler and made each further construction slower.
+        handler = next((h for h in self.logger.handlers if getattr(h, 'deepracer_handler', False)), None)
+        if handler is None:
+            handler = logging.StreamHandler()
+            handler.deepracer_handler = True
+            self.logger.addHandler(handler)
         handler.setLevel(log_level)
-        self.logger.addHandler(handler)
 
     def get_logger(self):
         """

@@ -27,3 +27,21 @@ def test_get_logger():
     """
     log = Logger(__name__, logging.INFO).get_logger()
     assert isinstance(log, logging.Logger)
+
+@pytest.mark.robomaker
+@pytest.mark.sagemaker
+def test_repeated_construction_keeps_one_handler(capsys):
+    """Constructing a Logger again for the same name must not add another handler,
+    and the latest level applies.
+    """
+    name = __name__ + ".repeated"
+    for _ in range(3):
+        Logger(name, logging.INFO)
+    log = Logger(name, logging.ERROR).get_logger()
+    assert len(log.handlers) == 1
+    assert log.handlers[0].level == logging.ERROR
+
+    log.propagate = False
+    log.warning("hidden")
+    log.error("shown")
+    assert capsys.readouterr().err == "shown\n"
