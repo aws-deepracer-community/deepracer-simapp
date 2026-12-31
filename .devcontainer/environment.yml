@@ -8,8 +8,11 @@ dependencies:
   - python=3.14
   - pip
   - numpy==2.5.3           # conda-managed so cv2/TF share one C-API instance (1.26.4 has no Python 3.14 build)
-  - ffmpeg=8.0.1=gpl_*     # GPL variant includes x264 for AVC1/H.264 encoding
-  - py-opencv              # headless cv2 bindings, uses the ffmpeg above
+  # curl 8.24.0 needs zstd 1.6, and the py-opencv 4.x builds for zstd 1.6 need ffmpeg 9.1: check that
+  # the environment still solves when changing any of them.
+  - ffmpeg=9.1.0=gpl_*     # GPL variant includes x264 for AVC1/H.264 encoding
+  - py-opencv=4            # cv2 bindings, uses the ffmpeg above; stay on 4.x (unpinned resolves to 5.x)
+  - hdf5=*=nompi_*         # needed by py-opencv; the default choice pulls in OpenMPI
   - nginx==1.31.10
   - zip
   - wget
